@@ -1,6 +1,6 @@
-import Std.String.split, string_of, chars, starts_with, trim, eq_string
-import Std.Stream.Emit, emit, map, stream, stream_fn, iter, last
-import Std.Char.to_ascii_lower
+import Std.Char.is_whitespace
+import Std.Stream.last
+import Std.Fail.on_fail
 
 export front_matter, heading, code_block, doc_text, link, last_segment
 
@@ -17,7 +17,8 @@ front_matter (title: String) (weight: Maybe Usz) (section_index: Bool): Unit can
     println ""
 
 heading (level: U32) (text: String): Unit can Print =
-    repeat (Usz level) do print "#"
+    for _ in 0 .. level do
+        print "#"
     println " ${text}"
     println ""
 
@@ -31,12 +32,12 @@ link (text: String) (url: String): String =
     "[${text}](${url})"
 
 /// Print a doc comment as markdown. Any code blocks are assumed to be ante source code.
-doc_text (doc: String): Unit can Print, Fs =
+doc_text (doc: String): Unit can Print, Panic =
     if doc.length == 0 then return ()
 
     var in_code = false
-    split doc '\n' |> iter fn line ->
-        trimmed = trim (clone line)
+    for line in split doc '\n' do
+        trimmed = trim_whitespace (clone line)
         is_fence = starts_with trimmed "```"
         if is_fence and not in_code and trimmed == "```"
         then println (line ++ "ante")
@@ -46,6 +47,17 @@ doc_text (doc: String): Unit can Print, Fs =
 
     println ""
 
-/// The final `.`-separated component of a path such as `Std.Vec`
-last_segment (path: String): String can Fs =
-    split path '.' |> last |> Maybe.unwrap_or_else do ""
+// TODO: Use `Std.String.trim` once returning a moved value from inside a `for` loop no
+//       longer drops it twice. `trim` does this and corrupts its string's reference count.
+trim_whitespace (s: String): String can Panic =
+    var start = 0
+    var end = Usz s.length
+    while start < end and is_whitespace s.[start].* do
+        start += 1
+    while end > start and is_whitespace s.[end - 1].* do
+        end -= 1
+    substr s start end
+
+/// The final `.`-separated component of a path such as `Std.Collections.Vec`
+last_segment (path: String): String =
+    on_fail (do last (split path '.')) (do "")

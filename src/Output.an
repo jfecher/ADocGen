@@ -1,11 +1,10 @@
-import Std.C
-import Std.C.fopen, fclose, fwrite, File, copy_file, copy_cstring
-import Std.Throw.Throw, throw
-import Std.String.split
-import Std.Stream.Emit, emit, stream, stream_fn, foldl
-import ADocGen.Diagnostic.DocError, CannotOpenFile
+import Std.C.fwrite, copy_file
+import Std.Fail.try, ignore_fail
 import Std.IO.create_dir_all
-import Std.Fail.ignore_fail
+import Std.IO.File.module, type, impl
+import Std.Mem.transmute
+import Std.Throw.type, throw
+import ADocGen.Diagnostic.DocError, CannotOpenFile
 
 export Page, page, into_directory, preview
 
@@ -19,34 +18,24 @@ effect Page =
 into_directory (directory: String) (f: a can Page, Print, e): a can Fs, Throw DocError, e =
     create_dir_all (clone directory) ~> ignore_fail
 
-    var current = Maybe.None
-    handler _ for page name ->
-        close current
+    var current: Maybe File = None
+    handle print_to_sink (write_to (ref current) _ _) f
+    | page name ->
         current := Some (open_for_writing (clone directory ++ "/" ++ name))
         resume ()
 
-    result = print_to_sink (write_to current _ _) f
-    close current
-    result
-
-// TODO: Move file write utils into ante's stdlib
 write_to (file: ref Maybe File) (data: Ptr Char) (len: Usz): Unit can Fs =
-    if file.* is Some file then
-        fwrite (transmute data) 1 len file
-
-// Temporary while Drop calls aren't inserted by the compiler
-close (file: Maybe File): Unit can Fs =
     if file is Some file then
-        fclose file
+        ignore (fwrite (transmute data) 1 len file.c_file)
 
 open_for_writing (path: String): File can Fs, Throw DocError =
-    file = fopen (C.String.new (clone path)) (C.String.new "w")
-    if file.f == null () then throw (CannotOpenFile path)
-    file
+    match try (do File.open (clone path) "w")
+    | Some file -> file
+    | None -> throw (CannotOpenFile path)
 
 /// Print every page to stdout, each preceded by a header naming its file
 preview (f: a can Page, e): a can Print, e =
-    handler h for page name ->
+    handle f ()
+    | page name ->
         println "\n=== ${name} ==="
         resume ()
-    f ()
