@@ -33,7 +33,7 @@ type Options =
 
 impl drop_options: Drop Options pure with drop _ = ()
 
-parse_options (args: read Vec String): Options can Throw DocError, Panic =
+parse_options (args: imm Vec String): Options can Throw DocError, Panic =
     var positional = Vec.empty ()
     var preview, strict = false, false
     var title, source_url = "", ""
@@ -62,8 +62,8 @@ parse_options (args: read Vec String): Options can Throw DocError, Panic =
     output_directory = if preview then "" else clone positional.[1]
     Options project_directory output_directory preview strict title source_url
 
-/// The argument following the option at `index`
-option_value (args: read Vec String) (index: Usz): String can Throw DocError =
+/// The argument following the option at the given index
+option_value (args: imm Vec String) (index: Usz): String can Throw DocError =
     // TODO: Should matching capture fails by default? Or some terse inline handler syntax?
     if (try do get args (index + 1)) is Some elem
     then clone elem
@@ -78,7 +78,7 @@ main () =
     options = parse_options args
 
     project = with_project (clone options.project_directory) current_project
-    project = read project
+    project = imm project
 
     if is_empty project.modules then
         throw (NoSourceFiles options.project_directory)

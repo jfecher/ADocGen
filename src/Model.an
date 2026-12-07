@@ -1,5 +1,5 @@
 export ItemKind, ItemKind.TypeDef, ItemKind.Trait, ItemKind.Effect, ItemKind.Definition, ItemKind.Implicit,
-    ItemKind.Impl, copy_item_kind, Item, drop_item, Module, drop_module, Project, drop_project,
+    ItemKind.Impl, copy_item_kind, Item, drop_item, is_reexport, Module, drop_module, Project, drop_project,
     Section, Section.Types, Section.Traits, Section.Effects, Section.Functions, Section.Implicits,
     copy_section, title, contains, collapsed
 
@@ -10,8 +10,14 @@ type Item =
     doc: String
     signature: String
     line: U32
+    // The full name of the module defining this item if the module listing it only
+    // re-exports it. Empty otherwise.
+    origin_module: String
 
 impl drop_item: Drop Item pure with drop _ = ()
+
+/// True if the module listing this item only re-exports it
+is_reexport (item: ref Item): Bool = item.origin_module.length != 0
 
 type ItemKind =
    | TypeDef
@@ -23,7 +29,7 @@ type ItemKind =
 
 impl copy_item_kind: Copy ItemKind with (.*) = deref
 
-/// A source file along with the items it exports
+/// A source file along with the items it exports, including those it re-exports from other modules
 type Module =
     // The full module path used to import it, e.g. `Std.Collections.Vec`
     name: String

@@ -25,7 +25,7 @@ impl display_doc_error: Display DocError pure with
         | NoSourceFiles root -> print "no Ante source files found in `${root}/src`"
         | CannotLoadProject root -> print "cannot load the project in `${root}`"
 
-/// Print each warning to stderr as it happens. When `strict` is set, having any
+/// Print each warning to stderr as it happens. When strict is set, having any
 /// warnings will throw a DocError.
 report_warnings (strict: Bool) (f: a can Warn, e): a can Fs, Throw DocError, e =
     var count: U32 = 0

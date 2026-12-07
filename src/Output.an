@@ -14,7 +14,7 @@ export Page, page, into_directory, preview
 effect Page =
     page: fn String -> Unit
 
-/// Write each page to its own file in `directory`, creating the directory if needed
+/// Write each page to its own file in the given directory, creating the directory if needed
 into_directory (directory: String) (f: a can Page, Print, e): a can Fs, Throw DocError, e =
     create_dir_all (clone directory) ~> ignore_fail
 
@@ -29,7 +29,7 @@ write_to (file: ref Maybe File) (data: Ptr Char) (len: Usz): Unit can Fs =
         ignore (fwrite (transmute data) 1 len file.c_file)
 
 open_for_writing (path: String): File can Fs, Throw DocError =
-    match try (do File.open (clone path) "w")
+    match try (do File.open (clone path) Write)
     | Some file -> file
     | None -> throw (CannotOpenFile path)
 

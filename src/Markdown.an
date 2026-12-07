@@ -4,7 +4,7 @@ import Std.Fail.on_fail
 
 export front_matter, heading, code_block, doc_text, link, last_segment
 
-/// `weight` orders pages within a section
+/// The weight orders pages within a section
 front_matter (title: String) (weight: Maybe Usz) (section_index: Bool): Unit can Print =
     println "+++"
     println "title = \"${title}\""

@@ -1,11 +1,12 @@
-import ADocGen.Model.Module
+import ADocGen.Model.Module, is_reexport
 import ADocGen.Diagnostic.Warn, warn
 
 export check_documented
 
-/// Warn about each exported item that has no doc comment
-check_documented (modules: read Vec Module): Unit can Warn =
+/// Warn about each exported item that has no doc comment.
+/// Re-exported items are only checked in the module defining them.
+check_documented (modules: imm Vec Module): Unit can Warn =
     for m in modules do
         for item in m.items do
-            if item.doc.length == 0 then
+            if item.doc.length == 0 and not (is_reexport item) then
                 warn "${clone m.path}:${item.line}: `${clone item.name}` is undocumented"

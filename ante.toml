@@ -4,4 +4,4 @@ name = "ADocGen"
 # The remaining libraries are required on linux
 # TODO: Remove these extra deps & make this platform agnostic.
 link-lib = ["ante_capi", "gcc_s", "util", "rt", "pthread", "m", "dl", "c"]
-link-search = ["../ante/target/release"]
+link-search = ["../ante2/target/release"]

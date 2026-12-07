@@ -32,9 +32,9 @@ item_name = extern "ante_item_name": fn Session Usz Usz -> C.String
 item_doc = extern "ante_item_doc": fn Session Usz Usz -> C.String
 item_signature = extern "ante_item_signature": fn Session Usz Usz -> C.String
 item_line = extern "ante_item_line": fn Session Usz Usz -> U32
-item_exported = extern "ante_item_exported": fn Session Usz Usz -> Bool
+item_origin_module = extern "ante_item_origin_module": fn Session Usz Usz -> C.String
 
-/// Answer `Compiler` queries about the Ante project in a project's `root` directory
+/// Answer `Compiler` queries about the Ante project in the given root directory
 with_project (root: String) (f: a can Compiler, e): a can Fs, Panic, Throw DocError, e =
     session = session_new (C.String (clone root ++ "\0").data)
     if session.ptr == null () then
@@ -47,7 +47,7 @@ with_project (root: String) (f: a can Compiler, e): a can Fs, Panic, Throw DocEr
     | current_project () ->
         resume (Project (to_string (crate_name session)) (load_modules session))
 
-/// Load every module exporting anything. Items that are not exported are left out entirely.
+/// Load every module exporting anything. The compiler only lists exported items.
 load_modules (session: Session): Vec Module can Fs, Panic =
     var modules = Vec.empty ()
     for m in 0 .. module_count session do
@@ -59,7 +59,7 @@ load_module (session: Session) (m: Usz): Module can Fs, Panic =
     var items = Vec.empty ()
     for i in 0 .. item_count session m do
         // Compile-time items have nothing to document
-        if item_exported session m i and item_kind session m i != comptime then
+        if item_kind session m i != comptime then
             push items (load_item session m i)
     Module (to_string (module_name session m)) (to_string (module_path session m)) items
 
@@ -68,7 +68,8 @@ load_item (session: Session) (m: Usz) (i: Usz): Item can Fs, Panic =
     name = to_string (item_name session m i)
     doc = to_string (item_doc session m i)
     signature = to_string (item_signature session m i)
-    Item kind name doc signature (item_line session m i)
+    origin_module = to_string (item_origin_module session m i)
+    Item kind name doc signature (item_line session m i) origin_module
 
 to_string (s: C.String): String can Panic =
     from_c_string s ~> panic_on_fail
