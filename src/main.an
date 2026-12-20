@@ -1,13 +1,14 @@
 import Std.Collections.Vec
 import Std.Env
 import Std.Fail.try
-import Std.Throw.type, throw, exit_on_throw
+import Std.Throw.type, throw, abort_on_throw
 import ADocGen.Compiler.current_project, with_project
 import ADocGen.Diagnostic.DocError, Usage, NoSourceFiles, report_warnings, display_doc_error
 import ADocGen.Lint.check_documented
-import ADocGen.Output.into_directory, preview
-import ADocGen.Model.impl
+import ADocGen.Output.Page, into_directory, preview
+import ADocGen.Model.impl, Project
 import ADocGen.Render.impl, Site, render_site
+import ADocGen.Search.render_search_index
 
 usage = "usage: ADocGen [options] <project-directory> <output-directory>
 
@@ -72,7 +73,7 @@ option_value (args: imm Vec String) (index: Usz): String can Throw DocError =
 main () =
     print_to_stdout do
     abort_on_panic do
-    exit_on_throw do
+    abort_on_throw do
 
     args = Vec.of Env.args
     options = parse_options args
@@ -91,6 +92,10 @@ main () =
     site = Site title options.source_url
 
     if options.preview then
-        render_site site project ~> preview
+        render_pages site project ~> preview
     else
-        render_site site project ~> into_directory options.output_directory _
+        render_pages site project ~> into_directory options.output_directory _
+
+render_pages (site: ref Site) (project: imm Project): Unit can Page, Print, Panic =
+    render_site site project
+    render_search_index project

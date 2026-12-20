@@ -1,8 +1,9 @@
-import Std.Char.is_whitespace
+import Std.Char.is_whitespace, is_alphanumeric
+import Std.String.chars, hex
 import Std.Stream.last
 import Std.Fail.on_fail
 
-export front_matter, heading, code_block, doc_text, link, last_segment
+export front_matter, heading, item_heading, anchor, code_block, doc_text, link, last_segment
 
 /// The weight orders pages within a section
 front_matter (title: String) (weight: Maybe Usz) (section_index: Bool): Unit can Print =
@@ -22,6 +23,24 @@ heading (level: U32) (text: String): Unit can Print =
     println " ${text}"
     println ""
 
+/// The heading of an item, linked to by `#` and the `anchor` of its name
+item_heading (level: U32) (name: String): Unit can Print, Panic =
+    for _ in 0 .. level do
+        print "#"
+    print " ${clone name} {#"
+    anchor name
+    println "}"
+    println ""
+
+/// Print a heading id for the given name, unique even for operators
+anchor (name: String): Unit can Print, Panic =
+    for c in chars name do
+        if is_alphanumeric c or c == '_' or c == '.' then
+            print c
+        else
+            print "-"
+            print (hex (U64 (U8 c)))
+
 code_block (language: String) (code: String): Unit can Print =
     println "```${language}"
     println code
@@ -31,7 +50,7 @@ code_block (language: String) (code: String): Unit can Print =
 link (text: String) (url: String): String =
     "[${text}](${url})"
 
-/// Print a doc comment as markdown. Any code blocks are assumed to be ante source code.
+/// Print a doc comment as markdown, treating untagged code blocks as Ante
 doc_text (doc: String): Unit can Print, Panic =
     if doc.length == 0 then return ()
 
@@ -47,8 +66,7 @@ doc_text (doc: String): Unit can Print, Panic =
 
     println ""
 
-// TODO: Use `Std.String.trim` once returning a moved value from inside a `for` loop no
-//       longer drops it twice. `trim` does this and corrupts its string's reference count.
+// TODO: Use `Std.String.trim` once returning a moved value from a `for` loop stops double-dropping it
 trim_whitespace (s: String): String can Panic =
     var start = 0
     var end = Usz s.length

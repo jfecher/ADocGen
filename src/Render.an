@@ -1,16 +1,15 @@
-// This file handles the layout of the generated site.
-// One page is generated per module plus a single overall index page.
+// Layout of the generated site: a page per module plus an index page
 import ADocGen.Model.impl, Item, is_reexport, Module, Project, Section, Types, Traits, Effects, Functions, Implicits
 import ADocGen.Output.Page, page
-import ADocGen.Markdown.front_matter, heading, code_block, doc_text, link, last_segment
+import ADocGen.Markdown.front_matter, heading, item_heading, code_block, doc_text, link, last_segment
 import Std.Stream.enumerate, any
 
-export Site, drop_site, render_site
+export Site, drop_site, render_site, defining_path, page_name
 
 type Site =
     // Title of the index page
     title: String
-    // Base URL that module paths are appended to for source links. Empty to omit the links.
+    // Base URL of source links, or empty to omit them
     source_url: String
 
 impl drop_site: Drop Site pure with drop _ = ()
@@ -74,19 +73,19 @@ render_section (site: ref Site) (modules: imm Vec Module) (m: imm Module) (secti
 separator (): Unit can Print =
     println "---\n"
 
-/// Every module with a page is passed in so a re-exported item can link to the module defining it
+/// `modules` holds every module with a page, for linking re-exports to their origin
 render_item (site: ref Site) (modules: imm Vec Module) (m: ref Module) (item: ref Item): Unit can Print, Panic =
     path = defining_path modules m item
     has_page = path.length != 0
 
-    heading 2 (clone item.name)
+    item_heading 2 (clone item.name)
     if is_reexport item then
         render_origin item has_page
 
     code_block "ante" (clone item.signature)
     doc_text (clone item.doc)
 
-    // The source url only covers the crate being documented, which is also the only crate with pages
+    // Only the documented crate has pages and source links
     if site.source_url.length != 0 and has_page then
         println (link "source" (source_link site path "#L${item.line}"))
         println ""
@@ -98,8 +97,7 @@ render_origin (item: ref Item) (has_page: Bool): Unit can Print =
     then println "Defined in ${link name ("../${page_name (clone item.origin_module)}/")}\n"
     else println "Defined in ${name}\n"
 
-/// The source path of the module defining an item listed by the given module,
-/// or an empty string if the defining module has no page.
+/// The source path of the module defining an item, or empty if it has no page
 defining_path (modules: imm Vec Module) (m: ref Module) (item: ref Item): String =
     var path = ""
     if is_reexport item then

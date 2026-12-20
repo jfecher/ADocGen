@@ -1,13 +1,11 @@
-// This file contains all the bindings to ante's C API.
-// It is meant to be self contained so no other file touches raw pointers.
-// The Compiler effect is instead used as a wrapper.
+// The `Compiler` effect and its handler, the only code using ante's C API
 import Std.C
 import Std.Collections.Vec
 import Std.Fail.panic_on_fail
 import Std.Mem.null
 import Std.String.from_c_string
 import Std.Throw.type, throw
-import ADocGen.Model.impl, Item, ItemKind, Module, Project
+import ADocGen.Model.impl, Item, ItemKind, Member, Module, Project
 import ADocGen.Diagnostic.DocError, CannotLoadProject
 
 export Compiler, current_project, with_project
@@ -33,6 +31,10 @@ item_doc = extern "ante_item_doc": fn Session Usz Usz -> C.String
 item_signature = extern "ante_item_signature": fn Session Usz Usz -> C.String
 item_line = extern "ante_item_line": fn Session Usz Usz -> U32
 item_origin_module = extern "ante_item_origin_module": fn Session Usz Usz -> C.String
+item_search_type = extern "ante_item_search_type": fn Session Usz Usz -> C.String
+member_count = extern "ante_item_member_count": fn Session Usz Usz -> Usz
+member_name = extern "ante_item_member_name": fn Session Usz Usz Usz -> C.String
+member_search_type = extern "ante_item_member_search_type": fn Session Usz Usz Usz -> C.String
 
 /// Answer `Compiler` queries about the Ante project in the given root directory
 with_project (root: String) (f: a can Compiler, e): a can Fs, Panic, Throw DocError, e =
@@ -47,7 +49,7 @@ with_project (root: String) (f: a can Compiler, e): a can Fs, Panic, Throw DocEr
     | current_project () ->
         resume (Project (to_string (crate_name session)) (load_modules session))
 
-/// Load every module exporting anything. The compiler only lists exported items.
+/// Load every module that exports anything
 load_modules (session: Session): Vec Module can Fs, Panic =
     var modules = Vec.empty ()
     for m in 0 .. module_count session do
@@ -69,7 +71,15 @@ load_item (session: Session) (m: Usz) (i: Usz): Item can Fs, Panic =
     doc = to_string (item_doc session m i)
     signature = to_string (item_signature session m i)
     origin_module = to_string (item_origin_module session m i)
-    Item kind name doc signature (item_line session m i) origin_module
+    search_type = to_string (item_search_type session m i)
+    Item kind name doc signature (item_line session m i) origin_module search_type (load_members session m i)
+
+load_members (session: Session) (m: Usz) (i: Usz): Vec Member can Fs, Panic =
+    var members = Vec.empty ()
+    for j in 0 .. member_count session m i do
+        name = to_string (member_name session m i j)
+        push members (Member name (to_string (member_search_type session m i j)))
+    members
 
 to_string (s: C.String): String can Panic =
     from_c_string s ~> panic_on_fail
@@ -82,6 +92,6 @@ kind_of (tag: U32): ItemKind =
     | 2 -> Trait
     | 3 -> Effect
     | 4 -> Impl
-    | 5 -> Definition  // should actually be Comptime, but we ignore those
+    | 5 -> Definition  // Comptime, filtered out by `load_module`
     | 6 -> Implicit
     | _ -> Definition

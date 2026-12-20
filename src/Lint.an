@@ -3,8 +3,7 @@ import ADocGen.Diagnostic.Warn, warn
 
 export check_documented
 
-/// Warn about each exported item that has no doc comment.
-/// Re-exported items are only checked in the module defining them.
+/// Warn about each undocumented item, checking re-exports only where they are defined
 check_documented (modules: imm Vec Module): Unit can Warn =
     for m in modules do
         for item in m.items do

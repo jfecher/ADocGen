@@ -1,0 +1,96 @@
+// The index the website searches to find items across modules
+import ADocGen.Markdown.anchor
+import ADocGen.Model.impl, Item, ItemKind, is_reexport, Module, Project,
+    TypeDef, Trait, Effect, Definition, Implicit, Impl
+import ADocGen.Output.Page, page
+import ADocGen.Render.defining_path, page_name
+import Std.String.chars
+
+export render_search_index
+
+/// Write `search-index.json`, with an entry for each item and member
+render_search_index (project: imm Project): Unit can Page, Print, Panic =
+    page "search-index.json"
+    println "["
+
+    var first = true
+    for m in project.modules do
+        for item in m.items do
+            if is_indexed project.modules m item then
+                if first then first := false else println ","
+                render_entry m item (clone item.name) (kind_name item.kind) (clone item.search_type) ""
+
+                for member in item.members do
+                    println ","
+                    kind = member_kind_name item.kind
+                    render_entry m item (clone member.name) kind (clone member.search_type) (clone item.name)
+
+    println ""
+    println "]"
+
+/// An item re-exported from a module with a page of its own is only indexed there
+is_indexed (modules: imm Vec Module) (m: ref Module) (item: ref Item): Bool =
+    if is_reexport item
+    then (defining_path modules m item).length == 0
+    else true
+
+/// `parent` is empty unless this entry is a member
+render_entry (m: ref Module) (item: ref Item) (name: String) (kind: String) (search_type: String) (parent: String): Unit can Print, Panic =
+    print "{\"n\":"
+    json_string name
+    print ",\"k\":"
+    json_string kind
+    print ",\"m\":"
+    json_string (clone m.name)
+    print ",\"u\":\""
+    print (page_name (clone m.name))
+    print "/#"
+    anchor (clone item.name)
+    print "\",\"s\":"
+    json_string (clone item.signature)
+    print ",\"d\":"
+    json_string (first_line (clone item.doc))
+
+    if search_type.length != 0 then
+        print ",\"t\":"
+        print search_type
+
+    if parent.length != 0 then
+        print ",\"of\":"
+        json_string parent
+
+    print "}"
+
+kind_name (kind: ItemKind): String =
+    match kind
+    | TypeDef -> "type"
+    | Trait -> "trait"
+    | Effect -> "effect"
+    | Definition -> "function"
+    | Implicit -> "implicit"
+    | Impl -> "impl"
+
+/// The kind of each member of an item of the given kind
+member_kind_name (kind: ItemKind): String =
+    match kind
+    | Trait -> "method"
+    | Effect -> "operation"
+    | _ -> "variant"
+
+first_line (text: String): String can Panic =
+    var end = 0
+    while end < Usz text.length and text.[end].* != '\n' do
+        end += 1
+    substr text 0 end
+
+/// Print a string as a JSON string literal
+json_string (s: String): Unit can Print =
+    print "\""
+    for c in chars s do
+        if c == '"' then print "\\\""
+        else if c == '\\' then print "\\\\"
+        else if c == '\n' then print "\\n"
+        else if c == '\t' then print "\\t"
+        else if c == '\r' then ()
+        else print c
+    print "\""

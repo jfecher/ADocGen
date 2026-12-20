@@ -1,5 +1,6 @@
 export ItemKind, ItemKind.TypeDef, ItemKind.Trait, ItemKind.Effect, ItemKind.Definition, ItemKind.Implicit,
-    ItemKind.Impl, copy_item_kind, Item, drop_item, is_reexport, Module, drop_module, Project, drop_project,
+    ItemKind.Impl, copy_item_kind, Item, drop_item, is_reexport, Member, drop_member,
+    Module, drop_module, Project, drop_project,
     Section, Section.Types, Section.Traits, Section.Effects, Section.Functions, Section.Implicits,
     copy_section, title, contains, collapsed
 
@@ -10,11 +11,22 @@ type Item =
     doc: String
     signature: String
     line: U32
-    // The full name of the module defining this item if the module listing it only
-    // re-exports it. Empty otherwise.
+    // The module defining this item if it is a re-export, otherwise empty
     origin_module: String
+    // The item's type as JSON for the search index, or empty if it has none
+    search_type: String
+    // The other names this item defines
+    members: Vec Member
 
 impl drop_item: Drop Item pure with drop _ = ()
+
+/// A variant, trait method or effect operation of an item
+type Member =
+    name: String
+    // Encoded the same way as an item's `search_type`
+    search_type: String
+
+impl drop_member: Drop Member pure with drop _ = ()
 
 /// True if the module listing this item only re-exports it
 is_reexport (item: ref Item): Bool = item.origin_module.length != 0
@@ -29,7 +41,7 @@ type ItemKind =
 
 impl copy_item_kind: Copy ItemKind with (.*) = deref
 
-/// A source file along with the items it exports, including those it re-exports from other modules
+/// A source file and the items it exports, re-exports included
 type Module =
     // The full module path used to import it, e.g. `Std.Collections.Vec`
     name: String
@@ -64,8 +76,7 @@ title (section: Section): String =
     | Functions -> "Functions"
     | Implicits -> "Implicits"
 
-/// There can be many implicits in a module like the prelude, and they're usually
-/// less important than other exported items so they're hidden by default.
+/// Sections hidden by default
 collapsed (section: Section): Bool =
     match section
     | Implicits -> true
