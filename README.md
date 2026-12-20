@@ -39,8 +39,8 @@ This will create a `ADocGen` executable in the current directory.
 Only the documentation for exported items is generated.
 
 - `--stdout` prints every page instead of writing files
-- `--strict` fails if any exported item lacks a doc comment
+- `--strict` fails if any non-implicit exported item lacks a doc comment
 - `--title <text>` title of the index page (defaults to the crate's name)
 - `--source-url <url>` base URL of the `src` directory, used to link each item to its source
 
-Exported items without a doc comment are reported as warnings on stderr.
+Exported items without a doc comment are reported as warnings on stderr, except for implicits.

@@ -17,7 +17,7 @@ directory containing its `src` directory, writing one page per module to <output
 
 options:
   --stdout            print every page instead of writing files
-  --strict            fail if any exported item is undocumented
+  --strict            fail if any exported non-implicit item is undocumented
   --title <text>      title of the index page (defaults to the crate's name)
   --source-url <url>  base URL of the `src` directory, used to link each item to its source"
 
@@ -84,7 +84,6 @@ main () =
     if is_empty project.modules then
         throw (NoSourceFiles options.project_directory)
 
-    // TODO: Avoid issuing warnings on trait impls
     report_warnings options.strict do
         check_documented project.modules
 

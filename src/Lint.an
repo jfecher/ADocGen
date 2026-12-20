@@ -1,11 +1,12 @@
-import ADocGen.Model.Module, is_reexport
+import ADocGen.Model.impl, Module, contains, Implicits, is_reexport
 import ADocGen.Diagnostic.Warn, warn
 
 export check_documented
 
-/// Warn about each undocumented item, checking re-exports only where they are defined
+/// Warn about each undocumented item, checking re-exports only where they are defined.
+/// Implicits and impls are not expected to be documented.
 check_documented (modules: imm Vec Module): Unit can Warn =
     for m in modules do
         for item in m.items do
-            if item.doc.length == 0 and not (is_reexport item) then
+            if item.doc.length == 0 and not (is_reexport item) and not (contains Implicits item.kind) then
                 warn "${clone m.path}:${item.line}: `${clone item.name}` is undocumented"
